@@ -1,0 +1,203 @@
+Metadata-Version: 2.4
+Name: prolog-py
+Version: 1.0.0
+Summary: 专业、功能丰富、实用的 Python 日志库，支持多种文本格式与专属 .plog 二进制格式
+Author-email: lcflib-java <422736168@qq.com>
+Maintainer-email: lcflib-java <422736168@qq.com>
+License: MIT
+Project-URL: Homepage, https://github.com/lcflib-java/prolog-py
+Project-URL: Repository, https://github.com/lcflib-java/prolog-py
+Keywords: logging,logger,plog,async-logging,zero-dependency,chinese
+Classifier: Development Status :: 5 - Production/Stable
+Classifier: Intended Audience :: Developers
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Operating System :: OS Independent
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.8
+Classifier: Programming Language :: Python :: 3.9
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Programming Language :: Python :: 3.12
+Classifier: Topic :: System :: Logging
+Classifier: Natural Language :: Chinese (Simplified)
+Requires-Python: >=3.8
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Provides-Extra: dev
+Dynamic: license-file
+
+# Prolog-py — Python 日志库
+
+> 功能丰富、跨设备、可扩展、零第三方依赖的日志库。
+> 支持 7 级日志、彩色控制台、多种文本格式、专属 `.plog` 二进制格式、
+> 日志轮转、异步写入、上下文绑定与计时器。
+
+**作者：** lcflib-java　|　**邮箱：** 422736168@qq.com　|　**许可：** MIT　|　**要求：** Python 3.8+
+
+---
+
+## 为什么选 Prolog
+
+- **真的零依赖**：全库只用 Python 标准库，不装任何第三方包，`import` 一遍就能核对。
+- **跨平台**：Windows / Linux / macOS 都能跑，文件锁按系统自动选实现。
+- **格式齐全**：TXT、JSON、JSONL、CSV、XML、Markdown、HTML 一套齐活，还有自己的 `.plog`。
+- **专属 `.plog` 格式**：带魔数文件头、CRC32 校验、zlib 压缩和尾部索引，可追加、可查询、可校验、可恢复。
+- **并发安全**：多进程写同一 `.plog` 有跨平台文件锁，不会交错。
+- **好上手**：三行就能打第一条日志，进阶玩法按需开启。
+
+---
+
+## 安装
+
+纯标准库实现，无需任何第三方依赖。把 `prolog/` 目录放进项目，或用 `pip install prolog-py` 安装：
+
+```bash
+pip install .
+```
+
+要求 Python 3.8 及以上。
+
+---
+
+## 快速开始
+
+```python
+from prolog import Prolog
+
+log = Prolog(console=True)
+logger = log.get_logger("main")
+logger.info("服务启动了")
+log.shutdown()
+```
+
+`console=True` 打开彩色终端输出；退出前调 `shutdown()` 把日志刷干净。
+
+---
+
+## 核心功能
+
+### 日志级别
+
+7 个级别从轻到重：`TRACE` < `DEBUG` < `INFO` < `SUCCESS` < `WARNING` < `ERROR` < `CRITICAL`。
+支持别名（`WARN`、`FATAL`、`ERR` 等），大小写不敏感。
+
+### 输出到文件
+
+`files` 传一个列表，每个元素描述一个输出目标，格式按文件后缀自动识别：
+
+```python
+log = Prolog(
+    console=True,
+    files=[
+        {"path": "logs/app.log"},      # 纯文本
+        {"path": "logs/app.jsonl"},    # JSON Lines
+        {"path": "logs/app.csv"},      # CSV
+        {"path": "logs/app.md"},       # Markdown（无图标，纯文本风格）
+        {"path": "logs/app.plog"},     # 专属二进制格式
+    ],
+)
+```
+
+### 上下文绑定
+
+```python
+req = log.get_logger("order").bind(request_id="10086", user="lcf")
+req.info("开始下单")   # 自动带上 request_id 和 user
+```
+
+### 记录异常与耗时
+
+```python
+try:
+    risky()
+except Exception:
+    logger.exception("这一步炸了")   # 自动附完整堆栈
+
+with log.timer("批量导入"):
+    import_all()
+```
+
+### 专属 .plog 格式
+
+```python
+from prolog import PlogReader, verify_plog, recover_plog
+
+# 读
+with PlogReader("logs/app.plog") as r:
+    for rec in r:
+        print(rec.local_time, rec.level_name, rec.message)
+
+# 体检
+print(verify_plog("logs/app.plog"))               # 有效/损坏条数
+
+# 文件头损坏也能救
+recover_plog("logs/app.plog", "logs/fixed.plog")
+```
+
+### 轮转与异步（进阶）
+
+```python
+log = Prolog(
+    async_write=True,
+    files=[{"path": "logs/app.log",
+            "rotate": {"max_bytes": 10_000_000, "backup_count": 5, "gzip": True}}],
+)
+# ... 业务代码 ...
+log.shutdown()   # 异步写入时务必收尾
+```
+
+更多轮转、异步、多进程、精细化级别、自定义扩展见 `docs/advanced.md`。
+
+---
+
+## 项目结构
+
+```
+prolog/
+├── prolog/
+│   ├── __init__.py        # 对外导出
+│   ├── _version.py        # 版本号 / 作者 / 许可
+│   ├── levels.py          # 日志级别
+│   ├── record.py          # LogRecord 数据结构
+│   ├── formatters.py      # 7 种文本格式化器
+│   ├── binary.py          # .plog 专属二进制格式编解码
+│   ├── handlers.py        # 控制台/文件/轮转/二进制/异步 处理器
+│   ├── locking.py         # 跨平台文件锁（fcntl / msvcrt）
+│   ├── logger.py          # Logger（绑定/计时器/异常）
+│   └── core.py            # Prolog-py  特色
+├── docs/
+│   ├── guide.md           # 使用指南
+│   ├── api.md             # 详细 API
+│   └── advanced.md        # 进阶用法
+├── examples/demo.py
+├── pyproject.toml
+└── README.md
+```
+
+---
+
+## 依赖说明
+
+**运行时零第三方依赖**：全库 `import` 只涉及 Python 标准库
+（`os` `sys` `time` `json` `struct` `zlib` `csv` `io` `gzip` `queue` `threading`
+`socket` `traceback` `uuid` `enum` `dataclasses` `contextlib` `abc` `datetime`
+`typing` `ctypes`，以及按需导入的 `fcntl` / `msvcrt` 做文件锁）。
+彩色输出用 ANSI 转义码实现，压缩用 `zlib`，均无需 `pip install`。
+
+---
+
+## 许可
+
+MIT License © lcflib-java
+
+---
+
+## 感谢您的使用，希望您可以给我一颗star，这对我很重要！
+
+## 联系
+
+**个人QQ：** 422736168  
+**官方交流群名称** hashvault官方交流群  
+**交流群群号** 788541297
+
+## 更多详情请看docs目录里面三个介绍文件和examples

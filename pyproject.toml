@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prolog-py"
+version = "1.0.0"
+description = "专业、功能丰富、实用的 Python 日志库，支持多种文本格式与专属 .plog 二进制格式"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [
+    { name = "lcflib-java", email = "422736168@qq.com" }
+]
+maintainers = [
+    { name = "lcflib-java", email = "422736168@qq.com" }
+]
+keywords = ["logging", "logger", "plog", "async-logging", "zero-dependency", "chinese"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Logging",
+    "Natural Language :: Chinese (Simplified)",
+]
+
+dependencies = []
+
+[project.optional-dependencies]
+dev = []
+
+[project.urls]
+Homepage = "https://github.com/lcflib-java/prolog-py"
+Repository = "https://github.com/lcflib-java/prolog-py"
+
+[tool.setuptools]
+packages = ["prolog"]
+
+[tool.setuptools.package-data]
+prolog = ["py.typed"]
